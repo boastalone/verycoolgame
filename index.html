@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>UltraPivoShooter</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <style>
+        body {
+            margin: 0;
+            background: #111;
+            color: white;
+            font-family: Arial;
+            overflow: hidden;
+            touch-action: none;
+        }
+        canvas {
+            display: block;
+            background: #222;
+            width: 100%;
+            height: 100%;
+        }
+        #menu {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+        .menu-btn {
+            background: #444;
+            color: white;
+            border: 2px solid #888;
+            font-size: 24px;
+            padding: 15px 30px;
+            margin: 10px;
+            cursor: pointer;
+            width: 300px;
+            text-align: center;
+            border-radius: 10px;
+        }
+        .menu-btn:hover {
+            background: #666;
+        }
+        .online-panel {
+            background: #333;
+            padding: 30px;
+            border-radius: 10px;
+            width: 400px;
+            text-align: center;
+        }
+        #info {
+            position: fixed;
+            top: 10px;
+            left: 10px;
+            color: white;
+            font-family: Arial;
+            z-index: 10;
+            background: rgba(0,0,0,0.7);
+            padding: 15px;
+            border-radius: 5px;
+            display: none;
+        }
+        #hpBar {
+            width: 200px;
+            height: 20px;
+            background: #333;
+            border: 1px solid #888;
+            margin-top: 5px;
+        }
+        #hpFill {
+            height: 100%;
+            background: #0f0;
+            width: 100%;
+        }
+        #nextLevelBtn {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 200px;
+            height: 60px;
+            background: #0a0;
+            color: white;
+            border: 2px solid #0f0;
+            border-radius: 10px;
+            font-size: 20px;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            z-index: 50;
+        }
+        #nextLevelBtn:hover {
+            background: #0c0;
+        }
+        #message {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 24px;
+            background: rgba(0,0,0,0.8);
+            padding: 20px;
+            border-radius: 10px;
+            z-index: 200;
+            display: none;
+        }
+        #status {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            color: #0f0;
+            font-size: 14px;
+            background: rgba(0,0,0,0.5);
+            padding: 5px;
+            border-radius: 5px;
+            z-index: 50;
+        }
+        #joystick {
+            position: fixed;
+            bottom: 30px;
+            left: 30px;
+            width: 120px;
+            height: 120px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 60px;
+            border: 2px solid white;
+            display: none;
+            z-index: 20;
+        }
+        #joystickThumb {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            background: white;
+            border-radius: 25px;
+            top: 35px;
+            left: 35px;
+        }
+        #shootBtn, #switchBtn {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 80px;
+            height: 80px;
+            background: rgba(255,0,0,0.3);
+            border: 2px solid white;
+            border-radius: 40px;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-weight: bold;
+            z-index: 20;
+            user-select: none;
+            touch-action: none;
+        }
+        #switchBtn {
+            right: 140px;
+            background: rgba(0,255,0,0.3);
+        }
+    </style>
+</head>
+<body>
+    <div id="menu">
+        <h1>🍺 ULTRAPIVOSHOOTER 🍺</h1>
+        <div class="menu-btn" onclick="showOnlineMenu()">ONLINE</div>
+        <div class="menu-btn" onclick="startStory()">STORY MOD</div>
+        <div class="menu-btn" onclick="startEndless()">ENDLESS MOD</div>
+    </div>
+
+    <div id="onlineMenu" style="display:none;">
+        <div class="online-panel">
+            <h2>ONLINE</h2>
+            <button class="menu-btn" onclick="createServer()">СОЗДАТЬ СЕРВЕР</button>
+            <button class="menu-btn" onclick="showConnectMenu()">ПОДКЛЮЧИТЬСЯ</button>
+            <button class="menu-btn" onclick="backToMain()">НАЗАД</button>
+        </div>
+    </div>
+
+    <div id="connectMenu" style="display:none;">
+        <div class="online-panel">
+            <h2>ПОДКЛЮЧЕНИЕ</h2>
+            <input type="text" id="serverIp" placeholder="IP сервера" value="192.168.1." style="width:80%; padding:10px; margin:10px;">
+            <button class="menu-btn" onclick="connectToServer()">ПОДКЛЮЧИТЬСЯ</button>
+            <button class="menu-btn" onclick="backToOnline()">НАЗАД</button>
+        </div>
+    </div>
+
+    <div id="info">
+        <div>Счёт: <span id="scoreDisplay">0</span></div>
+        <div>HP: <span id="hpDisplay">15</span>/15</div>
+        <div id="hpBar"><div id="hpFill" style="width: 100%"></div></div>
+        <div id="levelInfo">Уровень: <span id="levelDisplay">1</span></div>
+    </div>
+
+    <div id="nextLevelBtn" onclick="nextLevel()">СЛЕДУЮЩИЙ УРОВЕНЬ</div>
+    <div id="message"></div>
+    <div id="status"></div>
+
+    <div id="joystick">
+        <div id="joystickThumb"></div>
+    </div>
+    <div id="shootBtn">🔫</div>
+    <div id="switchBtn">🔄</div>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        let gameRunning = false;
+        let storyMode = true;
+        let currentLevel = 1;
+        let score = 0;
+        let levelScore = 0;
+        let levelTarget = 100;
+        let enemies = [];
+        let buildings = [];
+        let bullets = [];
+        let boss = null;
+
+        // HP теперь 15
+        let player = { x: canvas.width/2, y: canvas.height/2, size: 20, hp: 15, maxHp: 15 };
+        let helper = { x: player.x - 200, y: player.y - 200, size: 20, bullets: [] };
+        let keys = {};
+        let mouseDown = false;
+        let lastShot = 0;
+
+        // ==================== МЕНЮ ====================
+        function showOnlineMenu() {
+            document.getElementById('menu').style.display = 'none';
+            document.getElementById('onlineMenu').style.display = 'flex';
+        }
+
+        function showConnectMenu() {
+            document.getElementById('onlineMenu').style.display = 'none';
+            document.getElementById('connectMenu').style.display = 'flex';
+        }
+
+        function backToMain() {
+            document.getElementById('onlineMenu').style.display = 'none';
+            document.getElementById('connectMenu').style.display = 'none';
+            document.getElementById('menu').style.display = 'flex';
+        }
+
+        function backToOnline() {
+            document.getElementById('connectMenu').style.display = 'none';
+            document.getElementById('onlineMenu').style.display = 'flex';
+        }
+
+        function createServer() {
+            document.getElementById('status').textContent = 'Сервер создан (имитация)';
+            setTimeout(() => {
+                backToMain();
+                startStory();
+            }, 1000);
+        }
+
+        function connectToServer() {
+            let ip = document.getElementById('serverIp').value;
+            document.getElementById('status').textContent = 'Подключение к ' + ip;
+            setTimeout(() => {
+                backToMain();
+                startStory();
+            }, 1000);
+        }
+
+        function startStory() {
+            storyMode = true;
+            document.getElementById('menu').style.display = 'none';
+            document.getElementById('onlineMenu').style.display = 'none';
+            document.getElementById('connectMenu').style.display = 'none';
+            resetGame();
+        }
+
+        function startEndless() {
+            storyMode = false;
+            document.getElementById('menu').style.display = 'none';
+            document.getElementById('onlineMenu').style.display = 'none';
+            document.getElementById('connectMenu').style.display = 'none';
+            resetGame();
+        }
+
+        // ==================== ЗДАНИЯ ====================
+        function generateBuildings() {
+            buildings = [];
+            for (let i = 0; i < 12; i++) {
+                let x, y, ok;
+                do {
+                    x = Math.random() * (canvas.width - 200) + 100;
+                    y = Math.random() * (canvas.height - 200) + 100;
+                    ok = Math.hypot(x - canvas.width/2, y - canvas.height/2) > 150;
+                } while (!ok);
+                buildings.push({
+                    x: x,
+                    y: y,
+                    w: 60 + Math.random() * 100,
+                    h: 60 + Math.random() * 100
+                });
+            }
+        }
+
+        function checkCollision(x, y, size) {
+            for (let b of buildings) {
+                if (x + size > b.x && x - size < b.x + b.w &&
+                    y + size > b.y && y - size < b.y + b.h) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function resetGame() {
+            currentLevel = 1;
+            score = 0;
+            levelScore = 0;
+            levelTarget = 100;
+            enemies = [];
+            bullets = [];
+            helper.bullets = [];
+            boss = null;
+            player = { x: canvas.width/2, y: canvas.height/2, size: 20, hp: 15, maxHp: 15 };
+            helper.x = player.x - 200;
+            helper.y = player.y - 200;
+            generateBuildings();
+
+            document.getElementById('info').style.display = 'block';
+            document.getElementById('nextLevelBtn').style.display = 'none';
+            document.getElementById('levelDisplay').textContent = currentLevel;
+            document.getElementById('scoreDisplay').textContent = '0';
+            document.getElementById('hpFill').style.width = '100%';
+            document.getElementById('hpDisplay').textContent = '15';
+
+            gameRunning = true;
+            showMessage('ПОЕХАЛИ! УРОВЕНЬ ' + currentLevel, 1500);
+        }
+
+        function showMessage(text, time) {
+            let msg = document.getElementById('message');
+            msg.style.display = 'block';
+            msg.textContent = text;
+            setTimeout(() => msg.style.display = 'none', time);
+        }
+
+        function knifeAttack() {
+            for (let i = enemies.length - 1; i >= 0; i--) {
+                let dist = Math.hypot(player.x - enemies[i].x, player.y - enemies[i].y);
+                if (dist < 70) {
+                    enemies.splice(i, 1);
+                    levelScore += 10;
+                    score += 10;
+                    document.getElementById('scoreDisplay').textContent = score;
+                }
+            }
+        }
+
+        function shootBullet(x, y, targetX, targetY, isHelper = false) {
+            let dx = targetX - x;
+            let dy = targetY - y;
+            let length = Math.hypot(dx, dy);
+            if (length > 0) {
+                let bullet = {
+                    x: x, y: y,
+                    vx: (dx / length) * 12,
+                    vy: (dy / length) * 12,
+                    size: 6
+                };
+                if (isHelper) helper.bullets.push(bullet);
+                else bullets.push(bullet);
+            }
+        }
+
+        document.addEventListener('keydown', (e) => {
+            keys[e.code] = true;
+            if (e.code === 'Space') knifeAttack();
+        });
+        document.addEventListener('keyup', (e) => keys[e.code] = false);
+
+        canvas.addEventListener('mousedown', (e) => mouseDown = true);
+        canvas.addEventListener('mouseup', (e) => mouseDown = false);
+        canvas.addEventListener('mouseleave', (e) => mouseDown = false);
+
+        let mouseX = 0, mouseY = 0;
+        canvas.addEventListener('mousemove', (e) => {
+            mouseX = e.offsetX;
+            mouseY = e.offsetY;
+        });
+
+        setInterval(() => {
+            if (gameRunning && !boss) {
+                let side = Math.floor(Math.random() * 4);
+                let x, y;
+                switch(side) {
+                    case 0: x = Math.random() * canvas.width; y = -30; break;
+                    case 1: x = canvas.width + 30; y = Math.random() * canvas.height; break;
+                    case 2: x = Math.random() * canvas.width; y = canvas.height + 30; break;
+                    case 3: x = -30; y = Math.random() * canvas.height; break;
+                }
+                enemies.push({ x, y, size: 18, speed: 1.3 });
+            }
+        }, 600);
+
+        // ==================== ТЕЛЕФОН ====================
+        const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+
+        if (isMobile) {
+            document.getElementById('joystick').style.display = 'block';
+            document.getElementById('shootBtn').style.display = 'flex';
+            document.getElementById('switchBtn').style.display = 'flex';
+
+            let joystickActive = false;
+            let joystickVec = { x: 0, y: 0 };
+            const joystick = document.getElementById('joystick');
+            const thumb = document.getElementById('joystickThumb');
+
+            joystick.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                joystickActive = true;
+            });
+
+            joystick.addEventListener('touchmove', (e) => {
+                e.preventDefault();
+                let touch = e.touches[0];
+                let rect = joystick.getBoundingClientRect();
+                let centerX = rect.left + rect.width/2;
+                let centerY = rect.top + rect.height/2;
+                let dx = touch.clientX - centerX;
+                let dy = touch.clientY - centerY;
+                let dist = Math.min(30, Math.hypot(dx, dy));
+                let angle = Math.atan2(dy, dx);
+                thumb.style.left = (35 + Math.cos(angle) * dist) + 'px';
+                thumb.style.top = (35 + Math.sin(angle) * dist) + 'px';
+                joystickVec.x = dx / 30;
+                joystickVec.y = dy / 30;
+            });
+
+            joystick.addEventListener('touchend', () => {
+                joystickActive = false;
+                thumb.style.left = '35px';
+                thumb.style.top = '35px';
+                joystickVec.x = 0;
+                joystickVec.y = 0;
+            });
+
+            document.getElementById('shootBtn').addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                let now = Date.now();
+                if (now - lastShot > 150) {
+                    shootBullet(player.x, player.y, mouseX, mouseY);
+                    lastShot = now;
+                }
+            });
+
+            document.getElementById('switchBtn').addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                // здесь можно добавить смену оружия, если будет массив weapons
+            });
+
+            function moveMobile() {
+                if (joystickActive) {
+                    player.x += joystickVec.x * 5;
+                    player.y += joystickVec.y * 5;
+                }
+                requestAnimationFrame(moveMobile);
+            }
+            moveMobile();
+        }
+
+        function update() {
+            if (!gameRunning) return;
+
+            // движение игрока (ПК)
+            if (!isMobile) {
+                if (keys['KeyW']) player.y -= 5;
+                if (keys['KeyS']) player.y += 5;
+                if (keys['KeyA']) player.x -= 5;
+                if (keys['KeyD']) player.x += 5;
+            }
+
+            let newX = player.x;
+            let newY = player.y;
+            if (!checkCollision(newX, newY, player.size)) {
+                player.x = newX;
+                player.y = newY;
+            }
+            player.x = Math.max(40, Math.min(canvas.width - 40, player.x));
+            player.y = Math.max(40, Math.min(canvas.height - 40, player.y));
+
+            // стрельба игрока (ПК)
+            if (mouseDown && !isMobile) {
+                let now = Date.now();
+                if (now - lastShot > 150) {
+                    shootBullet(player.x, player.y, mouseX, mouseY);
+                    lastShot = now;
+                }
+            }
+
+            // пули
+            for (let i = bullets.length - 1; i >= 0; i--) {
+                bullets[i].x += bullets[i].vx;
+                bullets[i].y += bullets[i].vy;
+                if (bullets[i].x < 0 || bullets[i].x > canvas.width || bullets[i].y < 0 || bullets[i].y > canvas.height) {
+                    bullets.splice(i, 1);
+                }
+            }
+
+            // враги
+            for (let enemy of enemies) {
+                let dx = player.x - enemy.x;
+                let dy = player.y - enemy.y;
+                let dist = Math.hypot(dx, dy);
+                if (dist > 0) {
+                    let newX = enemy.x + (dx / dist) * enemy.speed;
+                    let newY = enemy.y + (dy / dist) * enemy.speed;
+                    if (!checkCollision(newX, newY, enemy.size)) {
+                        enemy.x = newX;
+                        enemy.y = newY;
+                    }
+                }
+            }
+
+            // столкновения пуль с врагами
+            for (let i = bullets.length - 1; i >= 0; i--) {
+                for (let j = enemies.length - 1; j >= 0; j--) {
+                    let dist = Math.hypot(bullets[i].x - enemies[j].x, bullets[i].y - enemies[j].y);
+                    if (dist < bullets[i].size + enemies[j].size) {
+                        bullets.splice(i, 1);
+                        enemies.splice(j, 1);
+                        levelScore += 10;
+                        score += 10;
+                        document.getElementById('scoreDisplay').textContent = score;
+                        break;
+                    }
+                }
+            }
+
+            // урон игроку
+            for (let i = enemies.length - 1; i >= 0; i--) {
+                let dist = Math.hypot(player.x - enemies[i].x, player.y - enemies[i].y);
+                if (dist < player.size + enemies[i].size) {
+                    player.hp--;
+                    enemies.splice(i, 1);
+                    document.getElementById('hpDisplay').textContent = player.hp;
+                    document.getElementById('hpFill').style.width = (player.hp / player.maxHp * 100) + '%';
+                    if (player.hp <= 0) {
+                        showMessage('GAME OVER', 2000);
+                        gameRunning = false;
+                        document.getElementById('menu').style.display = 'flex';
+                        document.getElementById('info').style.display = 'none';
+                    }
+                    break;
+                }
+            }
+
+            // следующий уровень
+            if (storyMode && levelScore >= levelTarget && !boss) {
+                document.getElementById('nextLevelBtn').style.display = 'flex';
+            }
+        }
+
+        function nextLevel() {
+            currentLevel++;
+            levelScore = 0;
+            levelTarget += 100;
+            document.getElementById('levelDisplay').textContent = currentLevel;
+            document.getElementById('nextLevelBtn').style.display = 'none';
+            showMessage('УРОВЕНЬ ' + currentLevel, 1500);
+            enemies = [];
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = '#555';
+            for (let b of buildings) {
+                ctx.fillRect(b.x, b.y, b.w, b.h);
+                ctx.strokeStyle = '#888';
+                ctx.strokeRect(b.x, b.y, b.w, b.h);
+            }
+
+            ctx.fillStyle = '#f00';
+            for (let e of enemies) {
+                ctx.beginPath();
+                ctx.arc(e.x, e.y, e.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            ctx.fillStyle = '#ff0';
+            for (let b of bullets) {
+                ctx.beginPath();
+                ctx.arc(b.x, b.y, b.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            ctx.fillStyle = '#0f0';
+            ctx.beginPath();
+            ctx.arc(player.x, player.y, player.size, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#0ff';
+            ctx.beginPath();
+            ctx.arc(helper.x, helper.y, helper.size, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        gameLoop();
+    </script>
+</body>
+</html>
